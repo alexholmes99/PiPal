@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' https://i.scdn.co"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PiPal</title>
+    <link
+      rel="stylesheet"
+      href="node_modules/@fontsource-variable/montserrat/index.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="backdrop" width="8" height="8"></canvas>
+    <main class="player">
+      <div class="art">
+        <img id="cover" alt="Album cover" hidden />
+      </div>
+
+      <section class="info">
+        <h1 id="title">Nothing playing</h1>
+        <p id="artist"></p>
+        <div class="controls">
+          <button id="prev" aria-label="Previous track">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 5h2v14H6zM20 5v14L9 12z" />
+            </svg>
+          </button>
+          <button id="toggle" aria-label="Play">
+            <svg class="icon-play" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg class="icon-pause" viewBox="0 0 24 24">
+              <path d="M7 5h4v14H7zM13 5h4v14h-4z" />
+            </svg>
+          </button>
+          <button id="next" aria-label="Next track">
+            <svg viewBox="0 0 24 24">
+              <path d="M16 5h2v14h-2zM4 5l11 7-11 7z" />
+            </svg>
+          </button>
+        </div>
+        <p id="status">Connecting</p>
+      </section>
+
+      <div class="progress">
+        <span id="elapsed">0:00</span>
+        <input id="seek" type="range" min="0" max="0" value="0" disabled />
+        <span id="duration">0:00</span>
+      </div>
+    </main>
+    <script src="player.js"></script>
+  </body>
+</html>

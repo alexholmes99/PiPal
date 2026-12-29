@@ -1,0 +1,16 @@
+{
+  "name": "pipal",
+  "version": "0.1.0",
+  "description": "PiPal desktop app",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/montserrat": "^6.0.1"
+  }
+}

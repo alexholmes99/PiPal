@@ -1,0 +1,114 @@
+const $ = (id) => document.getElementById(id);
+
+let position = { position_ms: 0, timestamp_ms: Date.now(), speed: 0 };
+let duration = 0;
+let dragging = false;
+let loggedIn;
+
+const format = (ms) => {
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
+function showTrack(item) {
+  const info = item?.decorations ?? {};
+  $("title").textContent = info.identity?.name ?? "Nothing playing";
+  $("artist").textContent = (info.creators ?? [])
+    .map((creator) => creator.entity.decorations?.identity?.name)
+    .filter(Boolean)
+    .join(", ");
+
+  const covers = info.visual_identity?.cover ?? [];
+  const cover = covers.find((c) => c.size === "large") ?? covers[0];
+  $("cover").hidden = !cover;
+  if (cover) $("cover").src = cover.url;
+  $("backdrop").classList.toggle("visible", Boolean(cover));
+
+  duration = info.playback?.duration_ms ?? 0;
+  $("seek").max = duration;
+  $("seek").disabled = !duration;
+  $("duration").textContent = format(duration);
+}
+
+// Shrinking the cover to 8x8 and stretching it leaves just its colours
+const backdrop = $("backdrop").getContext("2d");
+$("cover").addEventListener("load", () => {
+  backdrop.drawImage($("cover"), 0, 0, 8, 8);
+  $("backdrop").classList.add("visible");
+});
+
+// Picks the play/pause icon. Text is only shown for problems such as being offline.
+function showStatus(status) {
+  const playing = status === "playing" || status === "buffering";
+  const routine = ["playing", "paused", "buffering", "idle"].includes(status);
+  $("status").textContent = routine ? "" : status;
+  $("toggle").classList.toggle("playing", playing);
+  $("toggle").ariaLabel = playing ? "Pause" : "Play";
+}
+
+// Soloist sends position only on changes, so work out the time in between
+function tick() {
+  if (dragging) return;
+  const elapsed = (Date.now() - position.timestamp_ms) * position.speed;
+  const now = Math.max(0, Math.min(position.position_ms + elapsed, duration));
+  $("seek").value = now;
+  $("elapsed").textContent = format(now);
+}
+
+window.spotify.onEvent((event) => {
+  switch (event.type) {
+    case "auth_state":
+      // refresh() triggers another auth_state, so only act when login changes
+      if (event.logged_in === loggedIn) break;
+      loggedIn = event.logged_in;
+      $("status").textContent = loggedIn
+        ? ""
+        : "Select PiPal in your Spotify app";
+      if (loggedIn) window.spotify.refresh();
+      break;
+    case "playback_state":
+      showTrack(event.item);
+      position = event.position ?? position;
+      showStatus(event.status);
+      break;
+    case "track_changed":
+      showTrack(event.item);
+      break;
+    case "position_sync":
+      position = event.position;
+      break;
+    case "playback_changed":
+      showStatus(event.status);
+      break;
+    case "disconnected":
+      loggedIn = undefined;
+      showTrack(null);
+      position = { position_ms: 0, timestamp_ms: Date.now(), speed: 0 };
+      showStatus("Soloist offline");
+      break;
+  }
+  tick();
+});
+
+$("seek").addEventListener("input", () => {
+  dragging = true;
+  $("elapsed").textContent = format($("seek").valueAsNumber);
+});
+
+$("seek").addEventListener("change", () => {
+  const target = $("seek").valueAsNumber;
+  window.spotify.seek(target);
+  // Hold the new spot until Soloist confirms with position_sync
+  position = { ...position, position_ms: target, timestamp_ms: Date.now() };
+  dragging = false;
+});
+
+$("prev").addEventListener("click", () => window.spotify.control("skip_prev"));
+$("next").addEventListener("click", () => window.spotify.control("skip_next"));
+$("toggle").addEventListener("click", () => {
+  const playing = $("toggle").classList.contains("playing");
+  window.spotify.control(playing ? "pause" : "play");
+});
+
+setInterval(tick, 500);
+window.spotify.refresh();
