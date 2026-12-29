@@ -62,10 +62,10 @@ async function runSearch(text = input.value.trim(), typing = false) {
     $("results").replaceChildren(
       ...items.flatMap((item, i) => {
         const group = (x) => x && (x.top ? "top" : x.type);
-        if (group(item) === group(items[i - 1])) return [row(item)];
+        if (group(item) === group(items[i - 1])) return [listRow(item)];
         const heading = document.createElement("h2");
         heading.textContent = headings[group(item)];
-        return [heading, row(item)];
+        return [heading, listRow(item)];
       }),
     );
     $("results").scrollTop = 0;
@@ -160,7 +160,7 @@ async function openAlbum(album, source = $("cover")) {
     return;
   }
   $("album-tracks").replaceChildren(
-    ...items.map((item) => row({ ...item, context: album.uri })),
+    ...items.map((item) => listRow({ ...item, context: album.uri })),
   );
   $("album-tracks").scrollTop = 0;
 }
@@ -339,6 +339,32 @@ $("user-back").addEventListener("click", () => {
     $("search").hidden = true;
   });
 });
+
+const ADD_ICON = "M3 5h13v2H3zM3 10h13v2H3zM3 15h8v2H3zM17 13h2v3h3v2h-3v3h-2v-3h-3v-2h3z";
+const TICK_ICON = "M9 16.200 4.800 12l-1.400 1.400L9 19 21 7l-1.400-1.400z";
+
+// A row in a list, where songs also get an add-to-queue button
+function listRow(item) {
+  if (item.type !== "track") return row(item);
+  const add = Object.assign(document.createElement("button"), {
+    className: "icon",
+    ariaLabel: "Add to queue",
+  });
+  add.innerHTML = `<svg viewBox="0 0 24 24"><path d="${ADD_ICON}" /></svg>`;
+  const path = add.querySelector("path");
+  let reset;
+  add.addEventListener("click", () => {
+    window.spotify.addToQueue(item.uri);
+    path.setAttribute("d", TICK_ICON);
+    clearTimeout(reset);
+    reset = setTimeout(() => path.setAttribute("d", ADD_ICON), 1200);
+  });
+
+  const line = document.createElement("div");
+  line.className = "track";
+  line.append(row(item), add);
+  return line;
+}
 
 function row(item) {
   const button = document.createElement("button");

@@ -779,3 +779,21 @@ button svg {
   gap: 12px;
   padding: 8px;
 }
+
+/* A song with its add-to-queue button on the right */
+.track {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+#search .track button.result {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+#search .track button.icon {
+  background: transparent;
+}

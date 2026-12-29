@@ -64,6 +64,12 @@ ipcMain.on("spotify:play-from", (_, context, track) => {
 
 ipcMain.on("spotify:queue", () => soloist.send({ command: "get_queue" }));
 
+ipcMain.on("spotify:add-to-queue", (_, uri) => {
+  if (!TRACK.test(uri)) return;
+  soloist.send({ command: "activate" });
+  soloist.send({ command: "add_to_queue", uri });
+});
+
 ipcMain.on("spotify:refresh", () => {
   soloist.send({ command: "get_auth_state" });
   soloist.send({ command: "get_state" });
