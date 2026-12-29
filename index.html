@@ -26,6 +26,18 @@
         <p id="artist"></p>
         <a id="context" href="#" hidden></a>
         <div class="controls">
+          <button
+            id="shuffle"
+            class="shuffle"
+            aria-label="Shuffle"
+            aria-pressed="false"
+          >
+            <svg class="swirl" viewBox="0 0 24 24">
+              <path
+                d="M4.5 8.5C3 8 3 5.5 5 5.5C10 5.5 12 17 21 17M4.5 15.5C3 16 3 18.5 5 18.5C10 18.5 12 7 21 7M18 4l3 3-3 3M18 14l3 3-3 3"
+              />
+            </svg>
+          </button>
           <button id="prev" aria-label="Previous track">
             <svg viewBox="0 0 24 24">
               <path d="M6 5h2v14H6zM20 5v14L9 12z" />
@@ -129,6 +141,17 @@
               </svg>
             </button>
             <h2 id="album-name"></h2>
+            <button
+              id="album-shuffle"
+              class="icon shuffle"
+              aria-label="Shuffle play"
+            >
+              <svg class="swirl" viewBox="0 0 24 24">
+              <path
+                d="M4.5 8.5C3 8 3 5.5 5 5.5C10 5.5 12 17 21 17M4.5 15.5C3 16 3 18.5 5 18.5C10 18.5 12 7 21 7M18 4l3 3-3 3M18 14l3 3-3 3"
+              />
+            </svg>
+            </button>
             <button id="album-play" class="icon" aria-label="Play album">
               <svg viewBox="0 0 24 24">
                 <path d="M8 5v14l11-7z" />

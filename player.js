@@ -104,6 +104,22 @@ function showStatus(status) {
   $("toggle").ariaLabel = playing ? "Pause" : "Play";
 }
 
+// The shuffle buttons (here and on the album screen) show one shared setting,
+// which only changes once Soloist reports it
+const shuffleButtons = document.querySelectorAll("#shuffle");
+
+function showShuffle(options) {
+  if (!options) return;
+  for (const button of shuffleButtons) {
+    button.setAttribute("aria-pressed", Boolean(options.shuffle));
+  }
+}
+
+// The album screen's shuffle button also starts playing (see search.js)
+$("shuffle").addEventListener("click", () => {
+  window.spotify.shuffle($("shuffle").getAttribute("aria-pressed") !== "true");
+});
+
 // Soloist sends position only on changes, so work out the time in between
 function tick() {
   if (dragging) return;
@@ -127,8 +143,12 @@ window.spotify.onEvent((event) => {
     case "playback_state":
       showTrack(event.item);
       showContext(event.context);
+      showShuffle(event.options);
       position = event.position ?? position;
       showStatus(event.status);
+      break;
+    case "options_changed":
+      showShuffle(event.options);
       break;
     case "context_changed":
       showContext(event.context);

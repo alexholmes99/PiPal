@@ -73,6 +73,12 @@ ipcMain.on("spotify:control", (_, command) => {
   if (CONTROLS.includes(command)) soloist.send({ command });
 });
 
+ipcMain.on("spotify:shuffle", (_, enabled) => {
+  // PiPal may not be the active player yet when shuffle-playing a list
+  soloist.send({ command: "activate" });
+  soloist.send({ command: "set_shuffle", enabled: Boolean(enabled) });
+});
+
 ipcMain.on("spotify:seek", (_, ms) => {
   if (Number.isFinite(ms) && ms >= 0) {
     soloist.send({ command: "seek", position_ms: Math.round(ms) });

@@ -629,3 +629,110 @@ button svg {
 #context:active {
   opacity: 0.5;
 }
+
+/* Shuffle: faded when off, bright with a dot underneath when on */
+.shuffle svg {
+  opacity: 0.4;
+}
+
+.shuffle[aria-pressed="true"] svg {
+  opacity: 1;
+}
+
+.shuffle[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.shuffle {
+  position: relative;
+}
+
+/* Sits outside the row, so the play button stays centred */
+.controls {
+  position: relative;
+}
+
+.controls .shuffle {
+  position: absolute;
+  right: 100%;
+  width: 48px;
+}
+
+.controls .shuffle svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* Swirly shuffle arrows, drawn as lines and coloured when on */
+.shuffle .swirl {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The arrows draw themselves in when shuffle is switched on */
+.shuffle[aria-pressed="true"] .swirl path {
+  stroke-dasharray: 30;
+  animation: draw-arrows 0.7s ease-out;
+}
+
+@keyframes draw-arrows {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+
+/* Dashboard shuffle: a grey circle centred under the play button. The row's
+   top margin is reduced to make room for it. */
+.controls {
+  margin: 16px 0 72px;
+}
+
+.controls .shuffle {
+  top: calc(100% + 4px);
+  right: auto;
+  left: calc(50% - 32px);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.controls .shuffle svg {
+  width: 36px;
+  height: 36px;
+}
+
+.controls .shuffle[aria-pressed="true"]::after {
+  bottom: 6px;
+}
+
+/* Status messages go above the buttons, so the buttons can sit lower without
+   the shuffle circle covering any text */
+.controls {
+  order: 1;
+  margin: 8px 0 72px;
+}
+
+/* Selected: a soft shade behind the arrows, just enough to show the colours */
+.controls .shuffle[aria-pressed="true"] {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.shuffle .swirl {
+  stroke-width: 1.75;
+}
+
+/* Shuffle play is an action, not a switch, so it is never faded */
+#album-shuffle svg {
+  opacity: 1;
+}

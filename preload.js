@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("spotify", {
   play: (uri, queue) => ipcRenderer.send("spotify:play", uri, queue),
   playFrom: (context, track) =>
     ipcRenderer.send("spotify:play-from", context, track),
+  shuffle: (enabled) => ipcRenderer.send("spotify:shuffle", enabled),
   onEvent: (callback) =>
     ipcRenderer.on("spotify:event", (_, event) => callback(event)),
   refresh: () => ipcRenderer.send("spotify:refresh"),

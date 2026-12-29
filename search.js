@@ -173,7 +173,14 @@ $("album-back").addEventListener("click", () => {
   };
   navigate("back", hide, $("album-cover"), albumSource);
 });
-$("album-play").addEventListener("click", () => play(openUri));
+$("album-play").addEventListener("click", () => {
+  window.spotify.shuffle(false);
+  play(openUri);
+});
+$("album-shuffle").addEventListener("click", () => {
+  window.spotify.shuffle(true);
+  play(openUri);
+});
 
 let artistSongs = []; // the songs listed for the artist on screen
 let artistSource; // the picture that was tapped to open the artist
