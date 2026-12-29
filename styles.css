@@ -736,3 +736,46 @@ button svg {
 #album-shuffle svg {
   opacity: 1;
 }
+
+/* Queue button, beside your music and search */
+#open-queue {
+  position: fixed;
+  top: 28px;
+  right: 156px;
+  width: 56px;
+  height: 56px;
+}
+
+#open-queue svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* Queue screen */
+#queue-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: var(--bg);
+}
+
+#queue-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#queue-list h2 {
+  margin: 12px 8px 6px;
+  font-size: 1rem;
+  color: var(--dim);
+}
+
+.queued {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+}

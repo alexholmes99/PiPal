@@ -62,6 +62,8 @@ ipcMain.on("spotify:play-from", (_, context, track) => {
   startPlayback({ ...list, offset: { uri: track } }, track);
 });
 
+ipcMain.on("spotify:queue", () => soloist.send({ command: "get_queue" }));
+
 ipcMain.on("spotify:refresh", () => {
   soloist.send({ command: "get_auth_state" });
   soloist.send({ command: "get_state" });

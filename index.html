@@ -80,6 +80,11 @@
         />
       </svg>
     </button>
+    <button id="open-queue" aria-label="Queue">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 5h18v2H3zM3 10h18v2H3zM3 15h10v2H3zM16 14v7l5-3.500z" />
+      </svg>
+    </button>
     <section id="search" hidden>
       <header>
         <input
@@ -106,6 +111,16 @@
           </button>
         </header>
         <div id="user-list"></div>
+      </div>
+      <div id="queue-page" hidden>
+        <header>
+          <button id="queue-back" class="icon" aria-label="Back">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" />
+            </svg>
+          </button>
+        </header>
+        <div id="queue-list"></div>
       </div>
       <div id="artist-page" hidden>
         <canvas id="artist-backdrop" width="8" height="8"></canvas>
@@ -164,5 +179,6 @@
     </section>
     <script src="player.js"></script>
     <script src="search.js"></script>
+    <script src="queue.js"></script>
   </body>
 </html>
