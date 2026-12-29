@@ -1,0 +1,166 @@
+// Spotify Web API login (PKCE) and search (main process only).
+const { app, safeStorage, shell } = require("electron");
+const crypto = require("crypto");
+const fs = require("fs");
+const http = require("http");
+const path = require("path");
+
+const CLIENT_ID = "0d031cc853c44fc1ab1e79a8c950846b"; // public, safe to commit
+const REDIRECT_URI = "http://127.0.0.1:8888/callback";
+
+let access; // { token, expires }
+let server;
+
+const tokenFile = () => path.join(app.getPath("userData"), "spotify-token");
+
+function saveRefreshToken(token) {
+  const data = safeStorage.isEncryptionAvailable()
+    ? safeStorage.encryptString(token)
+    : Buffer.from(token);
+  fs.writeFileSync(tokenFile(), data, { mode: 0o600 });
+}
+
+function loadRefreshToken() {
+  try {
+    const data = fs.readFileSync(tokenFile());
+    return safeStorage.isEncryptionAvailable()
+      ? safeStorage.decryptString(data)
+      : data.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function requestToken(params) {
+  const response = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    body: new URLSearchParams({ client_id: CLIENT_ID, ...params }),
+  });
+  const json = await response.json();
+  if (!response.ok) {
+    // The saved login is no longer valid, so ask the user to log in again
+    if (json.error === "invalid_grant") fs.rmSync(tokenFile(), { force: true });
+    throw new Error(json.error_description ?? json.error);
+  }
+  access = {
+    token: json.access_token,
+    expires: Date.now() + (json.expires_in - 60) * 1000,
+  };
+  if (json.refresh_token) saveRefreshToken(json.refresh_token);
+}
+
+// Opens the browser and waits for Spotify to redirect back to this machine
+function login() {
+  server?.close();
+  const verifier = crypto.randomBytes(64).toString("base64url");
+  const state = crypto.randomBytes(16).toString("base64url");
+
+  return new Promise((resolve, reject) => {
+    server = http.createServer(async (req, res) => {
+      const url = new URL(req.url, REDIRECT_URI);
+      if (
+        url.pathname !== "/callback" ||
+        url.searchParams.get("state") !== state
+      ) {
+        res.writeHead(404).end();
+        return;
+      }
+      try {
+        const code = url.searchParams.get("code");
+        if (!code) throw new Error("Login was declined");
+        await requestToken({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT_URI,
+          code_verifier: verifier,
+        });
+        res.end("Logged in. You can close this tab and return to PiPal.");
+        resolve();
+      } catch (error) {
+        res.end("Login failed. Return to PiPal and try again.");
+        reject(error);
+      }
+      clearTimeout(timeout);
+      server.close();
+    });
+
+    const timeout = setTimeout(
+      () => {
+        server.close();
+        reject(new Error("Login timed out"));
+      },
+      5 * 60 * 1000,
+    );
+
+    server.on("error", reject);
+    server.listen(8888, "127.0.0.1", () => {
+      const query = new URLSearchParams({
+        client_id: CLIENT_ID,
+        response_type: "code",
+        redirect_uri: REDIRECT_URI,
+        state,
+        code_challenge_method: "S256",
+        code_challenge: crypto
+          .createHash("sha256")
+          .update(verifier)
+          .digest("base64url"),
+      });
+      shell.openExternal(`https://accounts.spotify.com/authorize?${query}`);
+    });
+  });
+}
+
+async function search(text) {
+  if (!access || Date.now() > access.expires) {
+    const refreshToken = loadRefreshToken();
+    if (!refreshToken) return { needsLogin: true };
+    await requestToken({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    });
+  }
+
+  const query = new URLSearchParams({
+    q: text,
+    type: "artist,track,album,playlist",
+    limit: "5",
+    best_match: "true",
+  });
+  const response = await fetch(`https://api.spotify.com/v1/search?${query}`, {
+    headers: { Authorization: `Bearer ${access.token}` },
+  });
+  if (!response.ok) throw new Error(`Search failed (${response.status})`);
+  const json = await response.json();
+
+  // Spotify can return null entries, particularly for playlists
+  const list = (group) => (group?.items ?? []).filter(Boolean);
+  const result = (item, detail, images) => ({
+    type: item.type,
+    uri: item.uri,
+    name: item.name,
+    detail,
+    image: images?.at(-1)?.url,
+  });
+
+  // Turns any kind of search result into a row for the screen
+  const toRow = (item) => {
+    const artists = item.artists?.map((a) => a.name).join(", ");
+    const detail = { artist: "Artist", playlist: "Playlist" }[item.type];
+    return result(item, detail ?? artists, item.album?.images ?? item.images);
+  };
+
+  // Spotify's single best result across all types goes first
+  const best = list(json.best_match)[0];
+  const rest = [json.tracks, json.artists, json.albums, json.playlists]
+    .flatMap(list)
+    .filter((item) => item.uri !== best?.uri);
+
+  return {
+    items: [
+      ...(best ? [{ ...toRow(best), top: true }] : []),
+      ...rest.map(toRow),
+    ],
+  };
+}
+
+module.exports = { login, search };

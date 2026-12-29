@@ -7,6 +7,7 @@ A touchscreen app for the Raspberry Pi 5, built with Electron. The first feature
 - Album cover, song title and artist
 - Previous, play/pause and next
 - Seek bar
+- Search for songs, artists and playlists, with an on-screen keyboard
 - Background coloured from the album cover, with a glass effect
 
 ## Requirements
@@ -39,12 +40,17 @@ A touchscreen app for the Raspberry Pi 5, built with Electron. The first feature
 
 5. In the Spotify app, on the same network, select **PiPal** as the playback device.
 
+## Search
+
+Search uses the Spotify Web API. The app's client ID is in `webapi.js`, and `http://127.0.0.1:8888/callback` must be a redirect URI in the Spotify developer dashboard. The first search asks you to log in using a browser.
+
 ## Project structure
 
 | File                                    | Purpose                                           |
 | --------------------------------------- | ------------------------------------------------- |
 | `main.js`                               | Electron main process and window                  |
 | `soloist.js`                            | Runs Soloist and talks to its WebSocket API       |
+| `webapi.js`, `search.js`                | Spotify login and search                          |
 | `preload.js`                            | Safe bridge between the page and the main process |
 | `index.html`, `styles.css`, `player.js` | Player interface                                  |
 

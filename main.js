@@ -1,6 +1,27 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 const soloist = require("./soloist");
+const webapi = require("./webapi");
+
+const attempt = async (task) => {
+  try {
+    return (await task()) ?? {};
+  } catch (error) {
+    return { error: error.message };
+  }
+};
+
+ipcMain.handle("spotify:login", () => attempt(webapi.login));
+ipcMain.handle("spotify:search", (_, text) =>
+  attempt(() => webapi.search(String(text))),
+);
+
+ipcMain.on("spotify:play", (_, uri) => {
+  if (/^spotify:(track|album|playlist):[A-Za-z0-9]+$/.test(uri)) {
+    soloist.send({ command: "activate" });
+    soloist.send({ command: "play", uri });
+  }
+});
 
 ipcMain.on("spotify:refresh", () => {
   soloist.send({ command: "get_auth_state" });

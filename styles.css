@@ -154,3 +154,151 @@ button svg {
   accent-color: var(--accent);
   touch-action: none;
 }
+
+[hidden] {
+  display: none !important;
+}
+
+#open-search {
+  position: fixed;
+  top: 28px;
+  right: 28px;
+  width: 56px;
+  height: 56px;
+}
+
+#open-search svg {
+  width: 32px;
+  height: 32px;
+}
+
+#search {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg);
+}
+
+#search header {
+  display: flex;
+  gap: 8px;
+}
+
+#query {
+  border: 2px solid transparent;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--highlight);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Lit while focused or while the on-screen keyboard is open, because tapping
+   a key moves focus away from the search bar */
+#query:focus,
+#search:has(#keyboard:not([hidden])) #query {
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(90deg, #3b82f6, #a855f7, #ec4899, #a855f7, #3b82f6)
+      border-box 0 0 / 200% 100%;
+  box-shadow:
+    -2px 0 8px rgba(59, 130, 246, 0.35),
+    0 0 8px rgba(168, 85, 247, 0.3),
+    2px 0 8px rgba(236, 72, 153, 0.35);
+  animation: hue-flow 8s linear infinite;
+}
+
+@keyframes hue-flow {
+  to {
+    background-position:
+      0 0,
+      200% 0;
+  }
+}
+
+#search button {
+  height: 48px;
+  border-radius: 12px;
+  background: var(--highlight);
+  font: inherit;
+}
+
+#search button.wide {
+  width: auto;
+  padding: 0 20px;
+}
+
+#results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  text-align: center;
+}
+
+#results h2 {
+  margin: 12px 8px 6px;
+  font-size: 1rem;
+  text-align: left;
+  color: var(--dim);
+}
+
+#search button.result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 64px;
+  margin-bottom: 4px;
+  padding: 8px;
+  text-align: left;
+}
+
+.result img {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+}
+
+.result span {
+  min-width: 0;
+}
+
+.result strong,
+.result small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result small {
+  color: var(--dim);
+}
+
+#keyboard div {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+#keyboard button {
+  flex: 1;
+}
+
+/* The best match is shown larger than the other results */
+#search button.result.top {
+  height: 96px;
+  font-size: 1.25rem;
+}
+
+.result.top img {
+  width: 80px;
+  height: 80px;
+}
