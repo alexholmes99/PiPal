@@ -24,6 +24,7 @@
       <section class="info">
         <h1 id="title">Nothing playing</h1>
         <p id="artist"></p>
+        <a id="context" href="#" hidden></a>
         <div class="controls">
           <button id="prev" aria-label="Previous track">
             <svg viewBox="0 0 24 24">
@@ -60,6 +61,13 @@
         />
       </svg>
     </button>
+    <button id="open-user" aria-label="Your music">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.200-8 5v2h16v-2c0-2.800-3.600-5-8-5z"
+        />
+      </svg>
+    </button>
     <section id="search" hidden>
       <header>
         <input
@@ -77,6 +85,16 @@
       </header>
       <div id="results"></div>
       <div id="keyboard"></div>
+      <div id="user-page" hidden>
+        <header>
+          <button id="user-back" class="icon" aria-label="Back">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" />
+            </svg>
+          </button>
+        </header>
+        <div id="user-list"></div>
+      </div>
       <div id="artist-page" hidden>
         <canvas id="artist-backdrop" width="8" height="8"></canvas>
         <header>

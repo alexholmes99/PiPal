@@ -6,7 +6,10 @@ contextBridge.exposeInMainWorld("spotify", {
   search: (text) => ipcRenderer.invoke("spotify:search", text),
   artist: (uri, name) => ipcRenderer.invoke("spotify:artist", uri, name),
   album: (uri) => ipcRenderer.invoke("spotify:album", uri),
+  user: () => ipcRenderer.invoke("spotify:user"),
   play: (uri, queue) => ipcRenderer.send("spotify:play", uri, queue),
+  playFrom: (context, track) =>
+    ipcRenderer.send("spotify:play-from", context, track),
   onEvent: (callback) =>
     ipcRenderer.on("spotify:event", (_, event) => callback(event)),
   refresh: () => ipcRenderer.send("spotify:refresh"),

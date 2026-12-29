@@ -11,7 +11,8 @@ const REDIRECT_URI = "http://127.0.0.1:8888/callback";
 let access; // { token, expires }
 let server;
 
-const tokenFile = () => path.join(app.getPath("userData"), "spotify-token");
+// Renamed when new permissions are needed, so that you're asked to log in again
+const tokenFile = () => path.join(app.getPath("userData"), "spotify-token-2");
 
 function saveRefreshToken(token) {
   const data = safeStorage.isEncryptionAvailable()
@@ -98,6 +99,8 @@ function login() {
         client_id: CLIENT_ID,
         response_type: "code",
         redirect_uri: REDIRECT_URI,
+        scope:
+          "user-read-recently-played playlist-read-private user-read-playback-state user-modify-playback-state",
         state,
         code_challenge_method: "S256",
         code_challenge: crypto
@@ -122,7 +125,37 @@ async function ensureToken() {
   return true;
 }
 
+// Numbered by position in the playlist. Very long ones stop at 200 songs, to
+// keep the screen quick.
+async function playlistTracks(id) {
+  if (!(await ensureToken())) throw new Error("Log in by searching again");
+  const items = [];
+  for (let offset = 0; offset < 200; offset += 50) {
+    const page = await apiGet(
+      `playlists/${id}/items?limit=50&offset=${offset}`,
+    );
+    page.items.forEach((entry, i) => {
+      const t = entry.item ?? entry.track;
+      // Skips podcast episodes, local files and removed songs
+      if (!t?.uri?.startsWith("spotify:track:")) return;
+      items.push({
+        type: "track",
+        uri: t.uri,
+        name: t.name,
+        detail: t.artists.map((a) => a.name).join(", "),
+        number: offset + i + 1,
+      });
+    });
+    if (!page.next) break;
+  }
+  return { items };
+}
+
+// Tracks for the album screen, which also shows playlists
 async function albumTracks(uri) {
+  const playlist = /^spotify:playlist:([A-Za-z0-9]+)$/.exec(uri)?.[1];
+  if (playlist) return playlistTracks(playlist);
+
   const id = /^spotify:album:([A-Za-z0-9]+)$/.exec(uri)?.[1];
   if (!id) throw new Error("Not an album");
   if (!(await ensureToken())) throw new Error("Log in by searching again");
@@ -204,9 +237,103 @@ async function apiGet(path) {
     headers: { Authorization: `Bearer ${access.token}` },
   });
   if (!response.ok) {
-    throw new Error(`Couldn't load the artist (${response.status})`);
+    const error = new Error(`Couldn't load from Spotify (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   return response.json();
+}
+
+const card = (type, item, detail, images) => ({
+  type,
+  uri: item.uri,
+  name: item.name,
+  detail,
+  image: (images?.[1] ?? images?.[0])?.url, // medium size where there is one
+  cover: images?.[0]?.url,
+});
+
+// Turns the play history into the albums, playlists and songs listened to
+async function recentCards(history) {
+  const seen = new Set();
+  const entries = [];
+  for (const { track, context } of history) {
+    const playlist = context?.type === "playlist" ? context.uri : null;
+    const album = context?.type === "album" ? track.album : null;
+    const uri = playlist ?? album?.uri ?? track.uri;
+    if (seen.has(uri)) continue;
+    seen.add(uri);
+    entries.push({ track, album, playlist });
+  }
+
+  return Promise.all(
+    entries.slice(0, 12).map(async ({ track, album, playlist }) => {
+      const artists = track.artists.map((a) => a.name).join(", ");
+      if (album) return card("album", album, artists, album.images);
+      if (playlist) {
+        // The history only gives a playlist's address, so look up the rest.
+        // Spotify's own playlists can't be read, so show the song instead.
+        try {
+          const found = await apiGet(`playlists/${playlist.split(":").pop()}`);
+          return card("playlist", found, "Playlist", found.images);
+        } catch {}
+      }
+      return card("track", track, artists, track.album.images);
+    }),
+  );
+}
+
+// PiPal's own record of when each playlist was played, as { id: time }
+const playsFile = () =>
+  path.join(app.getPath("userData"), "playlist-plays.json");
+
+function loadPlays() {
+  try {
+    return JSON.parse(fs.readFileSync(playsFile()));
+  } catch {
+    return {};
+  }
+}
+
+function notePlayed(uri) {
+  const id = /^spotify:playlist:([A-Za-z0-9]+)$/.exec(uri)?.[1];
+  if (!id) return;
+  fs.writeFileSync(
+    playsFile(),
+    JSON.stringify({ ...loadPlays(), [id]: Date.now() }),
+  );
+}
+
+async function userPage() {
+  if (!(await ensureToken())) return { needsLogin: true };
+  try {
+    const [history, playlists] = await Promise.all([
+      apiGet("me/player/recently-played?limit=50"),
+      apiGet("me/playlists?limit=50"),
+    ]);
+    // When each playlist was last played, going by PiPal and Spotify's history
+    const played = loadPlays();
+    for (const { context, played_at } of history.items) {
+      if (context?.type !== "playlist") continue;
+      const id = context.uri.split(":").pop();
+      played[id] = Math.max(played[id] ?? 0, Date.parse(played_at));
+    }
+    // Playlists never seen go last, keeping Spotify's order
+    const when = ({ id }) => played[id] ?? 0;
+    return {
+      recent: await recentCards(history.items),
+      playlists: playlists.items
+        .filter(Boolean)
+        .sort((a, b) => when(b) - when(a))
+        .map((p) => card("playlist", p, p.owner?.display_name, p.images)),
+    };
+  } catch (error) {
+    // A login from before these permissions were added is refused
+    if (error.status === 401 || error.status === 403) {
+      return { needsLogin: true };
+    }
+    throw error;
+  }
 }
 
 // Spotify offers no top tracks here, so songs come from a filtered search
@@ -252,4 +379,29 @@ async function artistPage(uri, name) {
   return { picture: artist.images[0]?.url, songs, albums };
 }
 
-module.exports = { login, search, albumTracks, artistPage };
+// Starts playback on PiPal's own player
+async function startPlayback(body) {
+  if (!(await ensureToken())) throw new Error("Not logged in");
+  const { devices } = await apiGet("me/player/devices");
+  const device = devices.find((d) => d.name === "PiPal");
+  if (!device) throw new Error("PiPal isn't listed as a Spotify device");
+  const response = await fetch(
+    `https://api.spotify.com/v1/me/player/play?device_id=${device.id}`,
+    {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${access.token}` },
+      body: JSON.stringify(body),
+    },
+  );
+  if (!response.ok) throw new Error(`Couldn't play (${response.status})`);
+}
+
+module.exports = {
+  startPlayback,
+  login,
+  search,
+  albumTracks,
+  artistPage,
+  userPage,
+  notePlayed,
+};

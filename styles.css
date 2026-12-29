@@ -567,3 +567,65 @@ button svg {
   height: 180px;
   border-radius: 12px;
 }
+
+/* Your music button, beside search */
+#open-user {
+  position: fixed;
+  top: 28px;
+  right: 92px;
+  width: 56px;
+  height: 56px;
+}
+
+#open-user svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* Your music screen */
+#user-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: var(--bg);
+}
+
+#user-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#user-list h2 {
+  margin: 8px 8px 4px;
+  font-size: 1rem;
+  color: var(--dim);
+}
+
+/* Smaller covers than the artist page, so both rows fit */
+#search #user-list .albums button.result {
+  width: 136px;
+}
+
+#user-list .albums .result img {
+  width: 120px;
+  height: 120px;
+}
+
+/* Playlist name under the artist on the Play dashboard */
+#context {
+  max-width: 100%;
+  padding: 8px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
+  color: var(--dim);
+  text-decoration: none;
+}
+
+#context:active {
+  opacity: 0.5;
+}

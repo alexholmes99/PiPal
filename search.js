@@ -100,6 +100,7 @@ function navigate(type, update, from, to) {
 
 function closeSearch() {
   navigate("close", () => {
+    $("user-page").hidden = true;
     $("artist-page").hidden = true;
     $("album").hidden = true;
     $("search").hidden = true;
@@ -153,8 +154,14 @@ async function openAlbum(album, source = $("cover")) {
 
   const { items = [], error } = await window.spotify.album(album.uri);
   if (id !== latest) return;
-  if (error) $("album-name").textContent = error;
-  $("album-tracks").replaceChildren(...items.map(row));
+  if (error) {
+    // Keep the name on screen, as the play button still works
+    $("album-tracks").replaceChildren(heading(error));
+    return;
+  }
+  $("album-tracks").replaceChildren(
+    ...items.map((item) => row({ ...item, context: album.uri })),
+  );
   $("album-tracks").scrollTop = 0;
 }
 
@@ -241,7 +248,11 @@ async function openArtist(artist, source) {
     ...(error
       ? [heading(error)]
       : [
-          ...section("Songs", songs.map(row)),
+          ...section(
+            "Songs",
+            // Each song carries the whole list, so Next and Previous move in it
+            songs.map((song) => row({ ...song, context: artistSongs })),
+          ),
           ...section("Albums", albums.length ? [strip] : []),
         ]),
   );
@@ -261,6 +272,65 @@ $("artist-back").addEventListener("click", () => {
     if (artistFromPlayer) $("search").hidden = true;
   };
   navigate("back", hide, artistSource && $("artist-image"), artistSource);
+});
+
+// A titled row of covers that swipes sideways
+function shelf(title, items) {
+  if (!items.length) return [];
+  const strip = Object.assign(document.createElement("div"), {
+    className: "albums",
+  });
+  strip.append(...items.map(row));
+  return [heading(title), strip];
+}
+
+async function loadUserPage() {
+  const id = ++latest;
+  const {
+    recent = [],
+    playlists = [],
+    needsLogin,
+    error,
+  } = await window.spotify.user();
+  if (id !== latest) return;
+  if (error) return $("user-list").replaceChildren(heading(error));
+  if (needsLogin) {
+    const button = Object.assign(document.createElement("button"), {
+      className: "wide",
+      textContent: "Log in to Spotify",
+    });
+    button.addEventListener("click", async () => {
+      $("user-list").replaceChildren(
+        heading("Finish logging in using your browser…"),
+      );
+      const result = await window.spotify.login();
+      if (result.error) $("user-list").replaceChildren(heading(result.error));
+      else loadUserPage();
+    });
+    return $("user-list").replaceChildren(button);
+  }
+  $("user-list").replaceChildren(
+    ...shelf("Recently played", recent),
+    ...shelf("Your playlists", playlists),
+  );
+}
+
+$("open-user").addEventListener("click", async () => {
+  clearTimeout(debounce);
+  await navigate("forward", () => {
+    $("search").hidden = false;
+    showKeyboard(false);
+    $("user-page").hidden = false;
+  });
+  loadUserPage();
+});
+
+$("user-back").addEventListener("click", () => {
+  latest++; // ignore results that are still loading
+  navigate("back", () => {
+    $("user-page").hidden = true;
+    $("search").hidden = true;
+  });
 });
 
 function row(item) {
@@ -287,7 +357,13 @@ function row(item) {
 
   button.addEventListener("click", () => {
     if (item.type === "artist") return openArtist(item, image);
-    if (item.type === "album") return openAlbum(item, image);
+    if (item.type === "album" || item.type === "playlist") {
+      return openAlbum(item, image);
+    }
+    if (item.context) {
+      window.spotify.playFrom(item.context, item.uri);
+      return closeSearch();
+    }
     play(item.uri);
   });
   return button;

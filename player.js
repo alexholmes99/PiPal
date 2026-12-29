@@ -62,6 +62,32 @@ function showTrack(item) {
   $("duration").textContent = format(duration);
 }
 
+// The playlist being played from, shown under the artist when there is one
+let currentPlaylist;
+
+function showContext(context) {
+  const name = context?.decorations?.identity?.name;
+  const isPlaylist = context?.uri?.startsWith("spotify:playlist:");
+  const covers = context?.decorations?.visual_identity?.cover ?? [];
+  currentPlaylist =
+    isPlaylist && name
+      ? {
+          uri: context.uri,
+          name,
+          cover: (covers.find((c) => c.size === "large") ?? covers[0])?.url,
+        }
+      : null;
+  $("context").textContent = currentPlaylist?.name ?? "";
+  $("context").hidden = !currentPlaylist;
+}
+
+$("context").addEventListener("click", (event) => {
+  event.preventDefault();
+  // Fall back to the song's picture if the playlist didn't come with one
+  const cover = currentPlaylist.cover ?? $("cover").getAttribute("src");
+  openAlbum({ ...currentPlaylist, cover }, null);
+});
+
 // Shrinking the cover to 8x8 and stretching it leaves just its colours
 const backdrop = $("backdrop").getContext("2d");
 $("cover").addEventListener("load", () => {
@@ -100,8 +126,12 @@ window.spotify.onEvent((event) => {
       break;
     case "playback_state":
       showTrack(event.item);
+      showContext(event.context);
       position = event.position ?? position;
       showStatus(event.status);
+      break;
+    case "context_changed":
+      showContext(event.context);
       break;
     case "track_changed":
       showTrack(event.item);
@@ -115,6 +145,7 @@ window.spotify.onEvent((event) => {
     case "disconnected":
       loggedIn = undefined;
       showTrack(null);
+      showContext(null);
       position = { position_ms: 0, timestamp_ms: Date.now(), speed: 0 };
       showStatus("Soloist offline");
       break;

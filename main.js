@@ -19,21 +19,47 @@ ipcMain.handle("spotify:search", (_, text) =>
 ipcMain.handle("spotify:artist", (_, uri, name) =>
   attempt(() => webapi.artistPage(String(uri), String(name))),
 );
+ipcMain.handle("spotify:user", () => attempt(() => webapi.userPage()));
 ipcMain.handle("spotify:album", (_, uri) =>
   attempt(() => webapi.albumTracks(String(uri))),
 );
 
-// "queue" holds any tracks to line up after the one being played
-ipcMain.on("spotify:play", (_, uri, queue = []) => {
-  if (/^spotify:(track|album|playlist):[A-Za-z0-9]+$/.test(uri)) {
-    soloist.send({ command: "activate" });
-    soloist.send({ command: "play", uri });
-    for (const next of queue) {
-      if (/^spotify:track:[A-Za-z0-9]+$/.test(next)) {
-        soloist.send({ command: "add_to_queue", uri: next });
-      }
-    }
+const TRACK = /^spotify:track:[A-Za-z0-9]+$/;
+const LIST = /^spotify:(album|playlist):[A-Za-z0-9]+$/;
+
+// The Web API chooses what plays; Soloist plays it and handles the controls.
+// "body" is Spotify's description of what to play.
+async function startPlayback(body, fallbackUri) {
+  soloist.send({ command: "activate" });
+  try {
+    await webapi.startPlayback(body);
+  } catch (error) {
+    // Still play something, just without the rest of the list
+    console.warn(error.message);
+    soloist.send({ command: "play", uri: fallbackUri });
   }
+}
+
+// "queue" holds any songs to play after a single track
+ipcMain.on("spotify:play", (_, uri, queue = []) => {
+  if (LIST.test(uri)) startPlayback({ context_uri: uri }, uri);
+  else if (TRACK.test(uri)) {
+    const uris = [uri, ...queue.filter((next) => TRACK.test(next))];
+    startPlayback({ uris }, uri);
+  }
+});
+
+// A song tapped inside a list: play the list from there, so Next carries on.
+// "context" is a playlist or album, or an array of songs.
+ipcMain.on("spotify:play-from", (_, context, track) => {
+  if (!TRACK.test(track)) return;
+  let list;
+  if (Array.isArray(context)) {
+    list = { uris: context.filter((uri) => TRACK.test(uri)) };
+  } else if (LIST.test(context)) {
+    list = { context_uri: context };
+  } else return;
+  startPlayback({ ...list, offset: { uri: track } }, track);
 });
 
 ipcMain.on("spotify:refresh", () => {
@@ -70,6 +96,10 @@ app.whenReady().then(() => {
   createWindow();
 
   soloist.start((event) => {
+    // Remember playlists as they play, for sorting on the user page
+    if (event.type === "context_changed" || event.status === "playing") {
+      webapi.notePlayed(event.context?.uri);
+    }
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send("spotify:event", event);
     }
