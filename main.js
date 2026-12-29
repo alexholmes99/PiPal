@@ -16,14 +16,23 @@ ipcMain.handle("spotify:search", (_, text) =>
   attempt(() => webapi.search(String(text))),
 );
 
+ipcMain.handle("spotify:artist", (_, uri, name) =>
+  attempt(() => webapi.artistPage(String(uri), String(name))),
+);
 ipcMain.handle("spotify:album", (_, uri) =>
   attempt(() => webapi.albumTracks(String(uri))),
 );
 
-ipcMain.on("spotify:play", (_, uri) => {
+// "queue" holds any tracks to line up after the one being played
+ipcMain.on("spotify:play", (_, uri, queue = []) => {
   if (/^spotify:(track|album|playlist):[A-Za-z0-9]+$/.test(uri)) {
     soloist.send({ command: "activate" });
     soloist.send({ command: "play", uri });
+    for (const next of queue) {
+      if (/^spotify:track:[A-Za-z0-9]+$/.test(next)) {
+        soloist.send({ command: "add_to_queue", uri: next });
+      }
+    }
   }
 });
 

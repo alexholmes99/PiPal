@@ -100,13 +100,14 @@ function navigate(type, update, from, to) {
 
 function closeSearch() {
   navigate("close", () => {
+    $("artist-page").hidden = true;
     $("album").hidden = true;
     $("search").hidden = true;
   });
 }
 
-function play(uri) {
-  window.spotify.play(uri);
+function play(uri, queue) {
+  window.spotify.play(uri, queue);
   closeSearch();
 }
 
@@ -167,6 +168,101 @@ $("album-back").addEventListener("click", () => {
 });
 $("album-play").addEventListener("click", () => play(openUri));
 
+let artistSongs = []; // the songs listed for the artist on screen
+let artistSource; // the picture that was tapped to open the artist
+let artistFromPlayer = false;
+
+// Colour the page from the artist's picture, whenever it loads
+const artistColours = $("artist-backdrop").getContext("2d");
+$("artist-image").addEventListener("load", () => {
+  artistColours.drawImage($("artist-image"), 0, 0, 8, 8);
+  $("artist-backdrop").classList.add("visible");
+});
+
+function heading(textContent) {
+  return Object.assign(document.createElement("h2"), { textContent });
+}
+
+async function openArtist(artist, source) {
+  clearTimeout(debounce);
+  const id = ++latest;
+  artistSongs = [];
+  artistSource = source;
+  // If opened from the player, Back should return there
+  artistFromPlayer = $("search").hidden;
+
+  await navigate(
+    "forward",
+    async () => {
+      $("search").hidden = false;
+      showKeyboard(false);
+      $("artist-name").textContent = artist.name;
+      const picture = $("artist-image");
+      // Don't show the previous artist's colours
+      artistColours.clearRect(0, 0, 8, 8);
+      $("artist-backdrop").classList.remove("visible");
+      // The tapped thumbnail is already loaded, so there's no download to wait for
+      const url = source?.src || artist.cover;
+      picture.hidden = !url;
+      if (url) picture.src = url;
+      else picture.removeAttribute("src");
+      $("artist-list").replaceChildren();
+      $("artist-page").hidden = false;
+      if (url) await picture.decode().catch(() => {});
+    },
+    source,
+    $("artist-image"),
+  );
+
+  const {
+    picture,
+    songs = [],
+    albums = [],
+    error,
+  } = await window.spotify.artist(artist.uri, artist.name);
+  if (id !== latest) return;
+  artistSongs = songs.map((song) => song.uri);
+  // The player doesn't supply a picture, so use the one just fetched
+  if (!artist.cover && picture) {
+    $("artist-image").src = picture;
+    $("artist-image").hidden = false;
+  }
+  const section = (title, items) =>
+    items.length ? [heading(title), ...items] : [];
+  // Albums sit side by side in their own swipeable strip
+  const strip = Object.assign(document.createElement("div"), {
+    className: "albums",
+  });
+  // Shown fairly large, so the list thumbnail would look blurry
+  strip.append(
+    ...albums.map((album) => row({ ...album, image: album.medium })),
+  );
+  $("artist-list").replaceChildren(
+    ...(error
+      ? [heading(error)]
+      : [
+          ...section("Songs", songs.map(row)),
+          ...section("Albums", albums.length ? [strip] : []),
+        ]),
+  );
+  $("artist-list").scrollTop = 0;
+}
+
+// Plays the first listed song and queues the rest, so Next moves down the list
+$("artist-play").addEventListener("click", () => {
+  const [first, ...rest] = artistSongs;
+  if (first) play(first, rest);
+});
+
+$("artist-back").addEventListener("click", () => {
+  latest++; // ignore results that are still loading
+  const hide = () => {
+    $("artist-page").hidden = true;
+    if (artistFromPlayer) $("search").hidden = true;
+  };
+  navigate("back", hide, artistSource && $("artist-image"), artistSource);
+});
+
 function row(item) {
   const button = document.createElement("button");
   button.className = item.top ? "result top" : "result";
@@ -190,11 +286,7 @@ function row(item) {
   button.append(image, text);
 
   button.addEventListener("click", () => {
-    // Soloist doesn't list artists as playable, so show their songs instead
-    if (item.type === "artist") {
-      input.value = item.name;
-      return runSearch(`artist:"${item.name}"`);
-    }
+    if (item.type === "artist") return openArtist(item, image);
     if (item.type === "album") return openAlbum(item, image);
     play(item.uri);
   });

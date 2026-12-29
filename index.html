@@ -77,6 +77,24 @@
       </header>
       <div id="results"></div>
       <div id="keyboard"></div>
+      <div id="artist-page" hidden>
+        <canvas id="artist-backdrop" width="8" height="8"></canvas>
+        <header>
+          <button id="artist-back" class="icon" aria-label="Back">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" />
+            </svg>
+          </button>
+          <img id="artist-image" alt="" />
+          <h2 id="artist-name"></h2>
+          <button id="artist-play" class="icon" aria-label="Play artist">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </button>
+        </header>
+        <div id="artist-list"></div>
+      </div>
       <div id="album" hidden>
         <canvas
           id="album-backdrop"

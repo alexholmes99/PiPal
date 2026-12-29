@@ -199,4 +199,57 @@ async function search(text) {
   };
 }
 
-module.exports = { login, search, albumTracks };
+async function apiGet(path) {
+  const response = await fetch(`https://api.spotify.com/v1/${path}`, {
+    headers: { Authorization: `Bearer ${access.token}` },
+  });
+  if (!response.ok) {
+    throw new Error(`Couldn't load the artist (${response.status})`);
+  }
+  return response.json();
+}
+
+// Spotify offers no top tracks here, so songs come from a filtered search
+async function artistPage(uri, name) {
+  const id = /^spotify:artist:([A-Za-z0-9]+)$/.exec(uri)?.[1];
+  if (!id) throw new Error("Not an artist");
+  if (!(await ensureToken())) throw new Error("Log in by searching again");
+
+  const query = new URLSearchParams({
+    q: `artist:"${name}"`,
+    type: "track",
+    limit: "10",
+  });
+  const [artist, found, released] = await Promise.all([
+    apiGet(`artists/${id}`),
+    apiGet(`search?${query}`),
+    apiGet(`artists/${id}/albums?include_groups=album&limit=10`),
+  ]);
+
+  const songs = found.tracks.items
+    .filter((t) => t?.artists.some((a) => a.id === id))
+    .slice(0, 5)
+    .map((t) => ({
+      type: "track",
+      uri: t.uri,
+      name: t.name,
+      detail: t.album.name,
+      image: t.album.images.at(-1)?.url,
+    }));
+
+  // The same album is often listed once per edition, so keep one of each name
+  const unique = new Map(released.items.map((a) => [a.name.toLowerCase(), a]));
+  const albums = [...unique.values()].map((a) => ({
+    type: "album",
+    uri: a.uri,
+    name: a.name,
+    detail: a.release_date.slice(0, 4),
+    image: a.images.at(-1)?.url,
+    medium: a.images[1]?.url ?? a.images[0]?.url, // for the artist page row
+    cover: a.images[0]?.url,
+  }));
+
+  return { picture: artist.images[0]?.url, songs, albums };
+}
+
+module.exports = { login, search, albumTracks, artistPage };

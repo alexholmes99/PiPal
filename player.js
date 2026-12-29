@@ -19,10 +19,26 @@ const format = (ms) => {
 function showTrack(item) {
   const info = item?.decorations ?? {};
   $("title").textContent = info.identity?.name ?? "Nothing playing";
-  $("artist").textContent = (info.creators ?? [])
-    .map((creator) => creator.entity.decorations?.identity?.name)
-    .filter(Boolean)
-    .join(", ");
+  // Each artist is its own link to their page (openArtist lives in search.js)
+  const artists = (info.creators ?? [])
+    .map(({ entity }) => ({
+      uri: entity.uri,
+      name: entity.decorations?.identity?.name,
+    }))
+    .filter((artist) => artist.name);
+  $("artist").replaceChildren(
+    ...artists.flatMap((artist, i) => {
+      const link = Object.assign(document.createElement("a"), {
+        href: "#",
+        textContent: artist.name,
+      });
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        openArtist(artist);
+      });
+      return i ? [", ", link] : [link];
+    }),
+  );
 
   const covers = info.visual_identity?.cover ?? [];
   const cover = covers.find((c) => c.size === "large") ?? covers[0];
