@@ -185,15 +185,102 @@ button svg {
   display: none !important;
 }
 
-#open-search {
+/* A small dot which opens the taskbar */
+#open-taskbar,
+.taskbar-dot {
   position: fixed;
   top: 28px;
   right: 28px;
   width: 56px;
   height: 56px;
+  padding: 0;
 }
 
-#open-search svg {
+#open-taskbar::before,
+.taskbar-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a1a1aa;
+}
+
+/* The open menu has its own dot in the same spot, so it appears to stay put
+   and turn white while the bar slides in */
+.taskbar-dot::before {
+  background: #fff;
+  transition: background-color 0.25s;
+}
+
+/* A clear full-screen layer: tapping anywhere on it closes the menu */
+#taskbar {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: hidden;
+  transition:
+    overlay 0.25s allow-discrete,
+    display 0.25s allow-discrete;
+}
+
+#taskbar:popover-open {
+  display: block;
+}
+
+/* Vertical glass bar on the right, centred on the dot */
+#taskbar .bar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  width: 80px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px);
+  translate: calc(100% + 16px);
+  transition: translate 0.25s ease;
+}
+
+#taskbar:popover-open .bar {
+  translate: 0;
+}
+
+@starting-style {
+  #taskbar:popover-open .bar {
+    translate: calc(100% + 16px);
+  }
+
+  #taskbar:popover-open .taskbar-dot::before {
+    background: #a1a1aa;
+  }
+}
+
+/* Drawn above the bar */
+.taskbar-dot {
+  z-index: 1;
+}
+
+#taskbar:not(:popover-open) .taskbar-dot::before {
+  background: #a1a1aa;
+}
+
+#taskbar::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+#taskbar svg {
   width: 32px;
   height: 32px;
 }
@@ -568,20 +655,6 @@ button svg {
   border-radius: 12px;
 }
 
-/* Your music button, beside search */
-#open-user {
-  position: fixed;
-  top: 28px;
-  right: 92px;
-  width: 56px;
-  height: 56px;
-}
-
-#open-user svg {
-  width: 32px;
-  height: 32px;
-}
-
 /* Your music screen */
 #user-page {
   position: fixed;
@@ -737,20 +810,6 @@ button svg {
   opacity: 1;
 }
 
-/* Queue button, beside your music and search */
-#open-queue {
-  position: fixed;
-  top: 28px;
-  right: 156px;
-  width: 56px;
-  height: 56px;
-}
-
-#open-queue svg {
-  width: 32px;
-  height: 32px;
-}
-
 /* Queue screen */
 #queue-page {
   position: fixed;
@@ -796,4 +855,49 @@ button svg {
 
 #search .track button.icon {
   background: transparent;
+}
+
+/* The menu dot stays on top of every page, and holds still while they change */
+#open-taskbar {
+  z-index: 2;
+  view-transition-name: menu-dot;
+}
+
+/* Room for the dot at the top right of each page */
+#search header {
+  align-items: center;
+  padding: 20px 72px 0 0;
+}
+
+#search #album header {
+  padding: 0 56px 0 0;
+}
+
+#search #artist-page header {
+  padding-top: 0;
+}
+
+/* The menu has its own layer too, so it isn't carried along by the page */
+#taskbar {
+  view-transition-name: taskbar;
+}
+
+/* Both layers sit above the moving pages, without fading or moving */
+::view-transition-group(menu-dot) {
+  z-index: 10;
+  animation: none;
+}
+
+::view-transition-group(taskbar) {
+  z-index: 11;
+}
+
+::view-transition-old(menu-dot),
+::view-transition-old(taskbar) {
+  display: none;
+}
+
+::view-transition-new(menu-dot),
+::view-transition-new(taskbar) {
+  animation: none;
 }

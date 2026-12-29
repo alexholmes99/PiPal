@@ -195,3 +195,6 @@ $("toggle").addEventListener("click", () => {
 
 setInterval(tick, 500);
 window.spotify.refresh();
+
+// Choosing anything in the taskbar closes it
+$("taskbar").addEventListener("click", () => $("taskbar").hidePopover());

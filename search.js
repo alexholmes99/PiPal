@@ -98,11 +98,16 @@ function navigate(type, update, from, to) {
   return transition.updateCallbackDone;
 }
 
+// Puts away any page lying over the search screen
+function hidePages() {
+  for (const id of ["user-page", "queue-page", "artist-page", "album"]) {
+    $(id).hidden = true;
+  }
+}
+
 function closeSearch() {
   navigate("close", () => {
-    $("user-page").hidden = true;
-    $("artist-page").hidden = true;
-    $("album").hidden = true;
+    hidePages();
     $("search").hidden = true;
   });
 }
@@ -325,6 +330,7 @@ async function loadUserPage() {
 $("open-user").addEventListener("click", async () => {
   clearTimeout(debounce);
   await navigate("forward", () => {
+    hidePages();
     $("search").hidden = false;
     showKeyboard(false);
     $("user-page").hidden = false;
@@ -426,6 +432,7 @@ for (const keys of [
 
 $("open-search").addEventListener("click", async () => {
   await navigate("open", () => {
+    hidePages();
     $("search").hidden = false;
     showKeyboard(true);
   });

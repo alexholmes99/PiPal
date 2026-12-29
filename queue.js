@@ -64,6 +64,7 @@ window.spotify.onEvent((event) => {
 
 $("open-queue").addEventListener("click", async () => {
   await navigate("forward", () => {
+    hidePages();
     $("search").hidden = false;
     showKeyboard(false);
     $("queue-page").hidden = false;
