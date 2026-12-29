@@ -198,3 +198,18 @@ window.spotify.refresh();
 
 // Choosing anything in the taskbar closes it
 $("taskbar").addEventListener("click", () => $("taskbar").hidePopover());
+
+// Swiping in from the right edge also opens the taskbar
+const edge = document.body.appendChild(document.createElement("div"));
+edge.id = "swipe-edge";
+let swipeStart = null;
+
+edge.addEventListener("pointerdown", (event) => {
+  swipeStart = event.clientX;
+  edge.setPointerCapture(event.pointerId); // follow a mouse beyond the strip
+});
+edge.addEventListener("pointerup", ({ clientX }) => {
+  // Opened after this tap has finished, or it would count as a tap outside
+  // the menu and close it again
+  if (swipeStart - clientX > 40) setTimeout(() => $("taskbar").showPopover());
+});
