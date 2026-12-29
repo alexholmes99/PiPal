@@ -55,16 +55,53 @@
     </main>
     <button id="open-search" aria-label="Search">
       <svg viewBox="0 0 24 24">
-        <path d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z" />
+        <path
+          d="M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"
+        />
       </svg>
     </button>
     <section id="search" hidden>
       <header>
-        <input id="query" placeholder="Songs, artists, playlists" autocomplete="off" />
-        <button id="close-search" class="wide">Close</button>
+        <input
+          id="query"
+          placeholder="Songs, artists, playlists"
+          autocomplete="off"
+        />
+        <button id="close-search" class="icon" aria-label="Close">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"
+            />
+          </svg>
+        </button>
       </header>
       <div id="results"></div>
       <div id="keyboard"></div>
+      <div id="album" hidden>
+        <canvas
+          id="album-backdrop"
+          class="visible"
+          width="8"
+          height="8"
+        ></canvas>
+        <div class="album-panel">
+          <img id="album-cover" alt="" />
+          <header>
+            <button id="album-back" class="icon" aria-label="Back">
+              <svg viewBox="0 0 24 24">
+                <path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" />
+              </svg>
+            </button>
+            <h2 id="album-name"></h2>
+            <button id="album-play" class="icon" aria-label="Play album">
+              <svg viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </button>
+          </header>
+          <div id="album-tracks"></div>
+        </div>
+      </div>
     </section>
     <script src="player.js"></script>
     <script src="search.js"></script>

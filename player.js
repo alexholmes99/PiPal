@@ -4,6 +4,12 @@ let position = { position_ms: 0, timestamp_ms: Date.now(), speed: 0 };
 let duration = 0;
 let dragging = false;
 let loggedIn;
+let currentAlbum;
+
+// openAlbum lives in search.js
+$("cover").addEventListener("click", () => {
+  if (currentAlbum) openAlbum(currentAlbum);
+});
 
 const format = (ms) => {
   const seconds = Math.floor(ms / 1000);
@@ -23,6 +29,16 @@ function showTrack(item) {
   $("cover").hidden = !cover;
   if (cover) $("cover").src = cover.url;
   $("backdrop").classList.toggle("visible", Boolean(cover));
+
+  // Remember the song's album so tapping the cover can open it
+  const parent = info.parent?.entity;
+  currentAlbum = parent?.uri?.startsWith("spotify:album:")
+    ? {
+        uri: parent.uri,
+        name: parent.decorations?.identity?.name,
+        cover: cover?.url,
+      }
+    : null;
 
   duration = info.playback?.duration_ms ?? 0;
   $("seek").max = duration;

@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("spotify", {
   login: () => ipcRenderer.invoke("spotify:login"),
   search: (text) => ipcRenderer.invoke("spotify:search", text),
+  album: (uri) => ipcRenderer.invoke("spotify:album", uri),
   play: (uri) => ipcRenderer.send("spotify:play", uri),
   onEvent: (callback) =>
     ipcRenderer.on("spotify:event", (_, event) => callback(event)),

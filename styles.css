@@ -16,7 +16,8 @@ body {
 }
 
 /* Album colours behind the glass. Oversized so the blur has no faded edges. */
-#backdrop {
+#backdrop,
+#album-backdrop {
   position: fixed;
   top: -15%;
   left: -15%;
@@ -28,12 +29,14 @@ body {
   transition: opacity 0.6s;
 }
 
-#backdrop.visible {
+#backdrop.visible,
+#album-backdrop.visible {
   opacity: 1;
 }
 
 /* Cover on the left, details on the right, progress bar along the bottom */
-.player {
+.player,
+.album-panel {
   position: relative;
   box-sizing: border-box;
   height: calc(100vh - 32px);
@@ -242,6 +245,78 @@ button svg {
   text-align: center;
 }
 
+#search button.icon {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+
+#search button.icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* Album screen: cover in the middle, tracks scrolling over it */
+#album {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.album-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+#album-cover {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: calc(100% - 48px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 24px;
+  opacity: 0.45;
+}
+
+#album header,
+#album-tracks {
+  position: relative; /* stacks above the cover */
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+#album header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#album-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.25rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#album-tracks {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+/* No solid row background, so the cover shows through */
+#search #album-tracks button.result {
+  background: transparent;
+}
+
 #results h2 {
   margin: 12px 8px 6px;
   font-size: 1rem;
@@ -264,6 +339,13 @@ button svg {
   width: 48px;
   height: 48px;
   border-radius: 8px;
+}
+
+.result b {
+  flex: none;
+  width: 48px;
+  text-align: center;
+  color: var(--dim);
 }
 
 .result span {
@@ -301,4 +383,96 @@ button svg {
 .result.top img {
   width: 80px;
   height: 80px;
+}
+
+/* Cover animation between the player and album screens */
+#cover {
+  border-radius: 24px;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0, 1);
+}
+
+/* Screen transitions, chosen by the data-nav attribute set in search.js */
+:root[data-nav="open"]::view-transition-new(root) {
+  animation: 0.35s cubic-bezier(0.3, 0, 0, 1) both from-below;
+}
+
+:root[data-nav="close"]::view-transition-old(root) {
+  z-index: 1; /* slides away on top of the player */
+  animation: 0.3s ease-in both to-below;
+}
+
+:root[data-nav="close"]::view-transition-new(root) {
+  animation: none;
+}
+
+:root[data-nav="forward"]::view-transition-old(root) {
+  animation: 0.45s ease both to-left;
+}
+
+:root[data-nav="forward"]::view-transition-new(root) {
+  animation: 0.45s cubic-bezier(0.3, 0, 0, 1) both from-right;
+}
+
+:root[data-nav="back"]::view-transition-old(root) {
+  animation: 0.45s ease both to-right;
+}
+
+:root[data-nav="back"]::view-transition-new(root) {
+  animation: 0.45s cubic-bezier(0.3, 0, 0, 1) both from-left;
+}
+
+@keyframes from-below {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes to-below {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0;
+    transform: translateX(30%);
+  }
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+}
+
+@keyframes to-left {
+  to {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+}
+
+@keyframes to-right {
+  to {
+    opacity: 0;
+    transform: translateX(30%);
+  }
+}
+
+/* The keyboard slides up each time it appears */
+#keyboard {
+  animation: keyboard-up 0.25s ease-out;
+}
+
+@keyframes keyboard-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
 }

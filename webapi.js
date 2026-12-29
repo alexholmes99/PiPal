@@ -110,15 +110,50 @@ function login() {
   });
 }
 
-async function search(text) {
-  if (!access || Date.now() > access.expires) {
-    const refreshToken = loadRefreshToken();
-    if (!refreshToken) return { needsLogin: true };
-    await requestToken({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
+// Returns false if the user needs to log in
+async function ensureToken() {
+  if (access && Date.now() <= access.expires) return true;
+  const refreshToken = loadRefreshToken();
+  if (!refreshToken) return false;
+  await requestToken({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+  return true;
+}
+
+async function albumTracks(uri) {
+  const id = /^spotify:album:([A-Za-z0-9]+)$/.exec(uri)?.[1];
+  if (!id) throw new Error("Not an album");
+  if (!(await ensureToken())) throw new Error("Log in by searching again");
+
+  // Long albums arrive in pages, each linking to the next
+  let url = `https://api.spotify.com/v1/albums/${id}/tracks?limit=50`;
+  const items = [];
+  while (url) {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${access.token}` },
     });
+    if (!response.ok) {
+      throw new Error(`Couldn't load the album (${response.status})`);
+    }
+    const json = await response.json();
+    items.push(
+      ...json.items.map((t) => ({
+        type: "track",
+        uri: t.uri,
+        name: t.name,
+        detail: t.artists.map((a) => a.name).join(", "),
+        number: t.track_number,
+      })),
+    );
+    url = json.next;
   }
+  return { items };
+}
+
+async function search(text) {
+  if (!(await ensureToken())) return { needsLogin: true };
 
   const query = new URLSearchParams({
     q: text,
@@ -140,6 +175,7 @@ async function search(text) {
     name: item.name,
     detail,
     image: images?.at(-1)?.url,
+    cover: images?.[0]?.url, // largest size, for the album screen
   });
 
   // Turns any kind of search result into a row for the screen
@@ -163,4 +199,4 @@ async function search(text) {
   };
 }
 
-module.exports = { login, search };
+module.exports = { login, search, albumTracks };

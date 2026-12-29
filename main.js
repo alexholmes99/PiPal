@@ -16,6 +16,10 @@ ipcMain.handle("spotify:search", (_, text) =>
   attempt(() => webapi.search(String(text))),
 );
 
+ipcMain.handle("spotify:album", (_, uri) =>
+  attempt(() => webapi.albumTracks(String(uri))),
+);
+
 ipcMain.on("spotify:play", (_, uri) => {
   if (/^spotify:(track|album|playlist):[A-Za-z0-9]+$/.test(uri)) {
     soloist.send({ command: "activate" });
